@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Endlessly🖤🧿🎀 I Love You 🌹</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        body {
+            background: #030303;
+            color: white;
+            font-family: Georgia, serif;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+        }
+
+        #hud {
+            position: absolute;
+            top: 24px;
+            left: 24px;
+            z-index: 10;
+            pointer-events: none;
+        }
+
+        #hud h1 {
+            font-size: 2rem;
+            font-weight: bold;
+        }
+
+        #hud p {
+            font-family: Arial, sans-serif;
+            font-size: 0.85rem;
+            color: #c5c5c5;
+            line-height: 1.5;
+        }
+
+        #controls-hint {
+            position: absolute;
+            bottom: 20px;
+            width: 100%;
+            text-align: center;
+            font-family: monospace;
+            font-size: 12px;
+            color: #999;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        #loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: pink;
+            font-family: Arial, sans-serif;
+            z-index: 5;
+        }
+
+        @media (max-width: 600px) {
+            #hud { top: 15px; left: 15px; }
+            #hud h1 { font-size: 1.5rem; }
+            #hud p { font-size: 0.75rem; }
+            #controls-hint { font-size: 10px; bottom: 12px; }
+        }
+    </style>
+
+    <!-- Three.js Import Map -->
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+            "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+        }
+    }
+    </script>
+</head>
+<body>
+
+    <div id="hud">
+        <h1>Endlessly🖤🧿🎀</h1>
+        <p>
+            "I love youuuuuuuuu🖤🎀 Foreverrrr Tedddyyyyyyy🧸"<br>
+        </p>
+    </div>
+
+    <div id="controls-hint">
+        Drag to rotate • Pinch or scroll to zoom
+    </div>
+
+    <div id="loading">Growing your rose... 🌹</div>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+        // 1. LOVE YOU IN DIFFERENT LANGUAGES
+        const languages = [
+            'I love you', 'Te amo', 'Je t’aime', 'Ich liebe dich', 'Ti amo',
+            'Eu te amo', 'Я тебя люблю', '愛してる', '사랑해', '我爱你',
+            'أحبك', 'நான் உன்னை காதலிக்கிறேன்', 'मैं तुमसे प्यार करता हूँ',
+            'আমি তোমায় ভালোবাসি', 'Seni seviyorum', 'Nakupenda', 'Mahal kita',
+            'Aroha ana au ki a koe', 'Volim te', 'Kocham cię', 'Ik hou van jou',
+            'Szeretlek', 'Te iubesc', 'Mən səni sevirəm', 'Minä rakastan sinua',
+            'Miluji tě', 'Maite zaitut', 'T’estimo', 'Jeg elsker dig',
+            'Ek het jou lief', 'Saya cintakan awak'
+        ];
+
+        // 2. CREATE TEXTURE USING LOVE MESSAGES (Readable size when dragging/zooming)
+        function createTypographyTexture(baseColor, highlightColor) {
+            const size = 2048;
+            const canvas = document.createElement('canvas');
+            canvas.width = size;
+            canvas.height = size;
+            const ctx = canvas.getContext('2d');
+
+            ctx.fillStyle = '#090205';
+            ctx.fillRect(0, 0, size, size);
+
+            ctx.font = 'bold 26px Georgia, "Noto Sans Tamil", "Noto Sans Devanagari", "Noto Sans CJK SC", sans-serif';
+            ctx.textBaseline = 'top';
+
+            let index = 0;
+            for (let y = 0; y < size; y += 34) {
+                let x = 0;
+                ctx.fillStyle = y > size * 0.65 ? highlightColor : baseColor;
+                while (x < size) {
+                    const phrase = languages[index % languages.length] + '   ';
+                    ctx.fillText(phrase, x, y);
+                    x += ctx.measureText(phrase).width;
+                    index++;
+                }
+            }
+
+            const texture = new THREE.CanvasTexture(canvas);
+            texture.colorSpace = THREE.SRGBColorSpace;
+            texture.wrapS = THREE.RepeatWrapping;
+            texture.wrapT = THREE.RepeatWrapping;
+            texture.anisotropy = 8;
+            return texture;
+        }
+
+        // 3. SCENE
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x030303);
+        scene.fog = new THREE.FogExp2(0x030303, 0.03);
+
+        // 4. CAMERA
+        const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 100);
+        camera.position.set(0, 2.2, 6.8);
+
+        // 5. RENDERER
+        const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.outputColorSpace = THREE.SRGBColorSpace;
+        document.body.appendChild(renderer.domElement);
+
+        // 6. ORBIT CONTROLS
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.06;
+        controls.rotateSpeed = 0.9;
+        controls.zoomSpeed = 1.0;
+        controls.minDistance = 1.2;
+        controls.maxDistance = 14;
+        controls.enablePan = false;
+        controls.target.set(0, -0.2, 0);
+
+        // 7. LIGHTING
+        scene.add(new THREE.AmbientLight(0xffffff, 1.0));
+        const keyLight = new THREE.DirectionalLight(0xffb6d9, 1.6);
+        keyLight.position.set(4, 8, 5);
+        scene.add(keyLight);
+
+        const rimLight = new THREE.DirectionalLight(0xff77bb, 1.2);
+        rimLight.position.set(-5, 3, -5);
+        scene.add(rimLight);
+
+        // 8. PETAL GEOMETRY
+        function createPetalGeometry(width, length, cupDepth, curlBack) {
+            const geometry = new THREE.PlaneGeometry(width, length, 24, 32);
+            geometry.translate(0, length / 2, 0);
+            const positions = geometry.attributes.position;
+
+            for (let i = 0; i < positions.count; i++) {
+                let x = positions.getX(i);
+                let y = positions.getY(i);
+                const v = y / length;
+                const u = x / (width / 2);
+
+                const widthProfile = Math.pow(Math.sin(Math.pow(v, 0.58) * Math.PI * 0.92), 0.5);
+                x *= widthProfile;
+
+                const cup = (1 - u * u) * Math.sin(v * Math.PI * 0.85) * cupDepth;
+                const arch = Math.pow(Math.max(0, v - 0.5) / 0.5, 1.8) * curlBack;
+                const ruffle = Math.sin(u * Math.PI * 2) * 0.035 * v * v;
+
+                positions.setXYZ(i, x, y, cup - arch + ruffle);
+            }
+
+            geometry.computeVertexNormals();
+            return geometry;
+        }
+
+        // 9. FLOWER GROUP
+        const flowerGroup = new THREE.Group();
+        scene.add(flowerGroup);
+
+        // 10. PETAL MATERIALS
+        const outerTexture = createTypographyTexture('#d95b96', '#ff99cc');
+        const innerTexture = createTypographyTexture('#8a2556', '#e066a3');
+
+        const outerMaterial = new THREE.MeshStandardMaterial({
+            map: outerTexture, roughness: 0.6, metalness: 0.05, side: THREE.DoubleSide
+        });
+
+        const innerMaterial = new THREE.MeshStandardMaterial({
+            map: innerTexture, roughness: 0.7, metalness: 0.05, side: THREE.DoubleSide
+        });
+
+        // 11. FLOWER LAYERS
+        const layers = [
+            [4, 0.95, 1.25, 0.14, 0.36, 0.10, true, 0.16],
+            [6, 1.25, 1.50, 0.30, 0.40, 0.18, true, 0.10],
+            [7, 1.55, 1.75, 0.50, 0.42, 0.30, false, 0.04],
+            [8, 1.85, 1.95, 0.72, 0.38, 0.44, false, -0.02],
+            [9, 2.15, 2.10, 0.95, 0.34, 0.58, false, -0.08]
+        ];
+
+        const goldenAngle = 2.39996;
+        let petalIndex = 0;
+
+        layers.forEach((layer) => {
+            const [count, width, length, tilt, cup, curl, isInner, yOffset] = layer;
+            const geometry = createPetalGeometry(width, length, cup, curl);
+            const material = isInner ? innerMaterial : outerMaterial;
+
+            for (let i = 0; i < count; i++) {
+                const petal = new THREE.Mesh(geometry, material);
+                petal.rotation.order = 'YXZ';
+                petal.rotation.y = petalIndex * goldenAngle;
+                petal.rotation.x = tilt;
+                petal.position.y = yOffset;
+                flowerGroup.add(petal);
+                petalIndex++;
+            }
+        });
+
+        // 12. STEM MATERIAL
+        const leafTexture = createTypographyTexture('#3a995a', '#78e09c');
+        const leafMaterial = new THREE.MeshStandardMaterial({
+            map: leafTexture, roughness: 0.6, side: THREE.DoubleSide
+        });
+
+        // 13. STEM
+        const stemCurve = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(0, 0, 0),
+            new THREE.Vector3(-0.08, -1.2, 0.05),
+            new THREE.Vector3(0.05, -2.5, -0.05),
+            new THREE.Vector3(0, -3.8, 0)
+        ]);
+        const stemGeometry = new THREE.TubeGeometry(stemCurve, 24, 0.09, 12, false);
+        const stem = new THREE.Mesh(stemGeometry, leafMaterial);
+        flowerGroup.add(stem);
+
+        // 14. LEAVES
+        const leafGeometry = createPetalGeometry(1.15, 1.75, 0.18, 0.38);
+        const leaf1 = new THREE.Mesh(leafGeometry, leafMaterial);
+        leaf1.position.set(0, -1.1, 0);
+        leaf1.rotation.order = 'YXZ';
+        leaf1.rotation.set(1.15, 0.4, -0.25);
+        flowerGroup.add(leaf1);
+
+        const leaf2 = new THREE.Mesh(leafGeometry, leafMaterial);
+        leaf2.position.set(0, -1.7, 0);
+        leaf2.rotation.order = 'YXZ';
+        leaf2.rotation.set(1.25, 3.4, 0.2);
+        leaf2.scale.set(0.85, 0.85, 0.85);
+        flowerGroup.add(leaf2);
+
+        // 15. FLOWER POSITION
+        flowerGroup.rotation.x = 0.25;
+
+        // 16. RESIZE
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        });
+
+        // 17. ANIMATION
+        const clock = new THREE.Clock();
+        function animate() {
+            requestAnimationFrame(animate);
+            const time = clock.getElapsedTime();
+            flowerGroup.rotation.y = Math.sin(time * 0.35) * 0.25;
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        // 18. START
+        document.getElementById('loading').style.display = 'none';
+        animate();
+    </script>
+</body>
+</html>
